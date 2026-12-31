@@ -23,7 +23,7 @@ function total(rows) {
     let form_ID_emsFormBuilder = 1;
     const sendBack_emsFormBuilder_pub = rows;
     const lan_name_emsFormBuilder = 'en-US';
-    const document = { querySelectorAll: () => [label] };
+    const document = { getElementById: () => null, querySelectorAll: () => [label] };
     const setTimeout = (fn) => fn();
     let updateTotal_efb;
     ${src.slice(s, e)}
@@ -35,5 +35,23 @@ check('runtime row without price: 3 guests x $5 shows $15.00', total([{ id_: 'g'
 check('a typed price row (with price) counts once', total([{ id_: 't', type: 'prcfld', value: '12', price: '12' }]) === '$12.00');
 check('options keep counting by price', total([{ id_: 'o', type: 'payRadio', value: 'Fish', price: '7' }, { id_: 't', type: 'prcfld', value: '15' }]) === '$22.00');
 check('an empty computed value adds nothing', total([{ id_: 't', type: 'prcfld', value: '' }]) === '$0.00');
+/* Two payment forms on one page: each total counts its own form's rows, in its own currency, in its own box. */
+const two = (rows, calls) => new Function('rows', 'calls', `
+    const forms = { 1: [{ currency: 'USD' }], 2: [{ currency: 'EUR' }] }, box = (n) => ({ innerHTML: '-', classList: { contains: () => false } }), boxes = { 1: [box()], 2: [box()] }, late = [];
+    let valj_efb = forms[1], form_ID_emsFormBuilder = 1;
+    const get_structure_by_form_id_efb = (id) => { valj_efb = forms[id]; form_ID_emsFormBuilder = id; return forms[id]; };
+    const efb_row_belongs_to_form_efb = (r, id) => Number(r.form_id) === Number(id);
+    const sendBack_emsFormBuilder_pub = rows, lan_name_emsFormBuilder = 'en-US';
+    const document = { getElementById: (id) => id === 'body_efb_1' || id === 'body_efb_2', querySelectorAll: (q) => { const m = /body_efb_(\\d)/.exec(q); return m ? boxes[m[1]] : boxes[1].concat(boxes[2]); } };
+    const setTimeout = (fn) => late.push(fn), clearTimeout = () => {};
+    let updateTotal_efb;
+    ${src.slice(s, e)}
+    calls.forEach((id) => fun_total_pay_efb(id));
+    const now = [boxes[1][0].innerHTML, boxes[2][0].innerHTML];
+    boxes[1][0].innerHTML = boxes[2][0].innerHTML = '-'; late.forEach((fn) => fn());
+    return JSON.stringify([now, [boxes[1][0].innerHTML, boxes[2][0].innerHTML], form_ID_emsFormBuilder]);`)(rows, calls);
+const R2 = [{ id_: 'a', form_id: 1, type: 'payRadio', price: '10' }, { id_: 'b', form_id: 2, type: 'payRadio', price: '15' }];
+check('two forms on one page: 10 and 15, not 25 twice, at once and in the later write', two(R2, [1, 2]) === '[["$10.00","€15.00"],["$10.00","€15.00"],2]', two(R2, [1, 2]));
+check('a choice in the first form leaves the total of the second alone', two(R2, [1]) === '[["$10.00","-"],["$10.00","-"],1]', two(R2, [1]));
 console.log(`\n========================================\nRESULTS: ${pass} passed, ${fail} failed\n========================================`);
 process.exit(fail ? 1 : 0);

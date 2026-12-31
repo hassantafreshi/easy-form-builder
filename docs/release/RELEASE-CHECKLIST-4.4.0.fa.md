@@ -39,7 +39,7 @@
 | `arabicdatepicker.zip` | 189,141 | `ef542c43f37ac44c43759c7df8b93477dfb65402240b4ceb00e46a11d3872e55` | 1.0.4 (AdnADP) | 4.3.1 | تغییر کرده |
 | `autofill.zip` | 851,120 | `9c9e1f9237633b0ad201a49a518af3324c12e6b4df6390099a5ec508ded7d2ad` | 1.0.1 (AdnATF) | 4.3.1 | تغییر کرده |
 | `booking.zip` | 6,497 | `2a86586ea124d868e465c5d6eaaa9350fd6627b923a4ae0754975fa3a88ed23f` | — (AdnBEF) | 4.4.0 | جدید |
-| `calc.zip` | 79,358 | `ab5e0efd7b22a6fbff546e52a72d9d1973e0eb72624ed08a9ed81e3d2ccb992d` | 1.0.1 (AdnCLC) | 4.4.0 | جدید |
+| `calc.zip` | 81,140 | `31b23846abecb3eca5eac8f60bfd69a7a1f2c182b92f88950a995bbc7db3b2ae` | 1.0.1 (AdnCLC) | 4.4.0 | جدید |
 | `drawing-board.zip` | 19,075 | `0658c383623cb9da71189bfc628f53b041ca7cae49c277f00f02d958061697eb` | 1.0.1 (AdnDRW) | 4.4.0 | جدید |
 | `favorite-fields.zip` | 16,154 | `f5e3e817fbcde7243f735db35a121f4848c9e199b2c57d27b1a42c192435f2c9` | 1.0.1 (AdnFAV) | 4.4.0 | جدید |
 | `fill-blanks.zip` | 20,702 | `b2f23884cef37065c7e91c06e518ddca6ee906761c4ef51f0e93c08b8df181f7` | 1.0.2 (AdnFIB) | 4.4.0 | جدید |
@@ -48,7 +48,7 @@
 | `googlesheet.zip` | 1,572,297 | `96aceae97d9d11ce3ca36de11cf39348ba6fc99222129f65b442ce92876c304e` | 1.0.2 (AdnGoS) | 4.3.1 | تغییر کرده |
 | `hcaptcha.zip` | 8,355 | `b4a87272bb67816bad3ab4c0e7f3eaca64e4c34bdefdcf8e2db984cfe8326d42` | — (AdnHCP) | 4.4.0 | جدید |
 | `human-shield.zip` | 1,157,457 | `78c06c878e5fb0756b4d07d1921a32953412eb6cfef337d4b8b26419fc67d63d` | 0.1.4 (AdnHSH) | 4.3.1 | تغییر کرده |
-| `logic.zip` | 562,163 | `adcfd1ab8bb25bdfa0e4792e1a5b52e0173bd7d25982984b74689d6111f4d47b` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
+| `logic.zip` | 565,203 | `5c76ddf9eedf19e4dd8d1115d8c2d5bd7c0f8d4513d79e0b31b2eaf35364eb28` | 1.0.1 (AdnSMF) | 4.4.0 | تغییر کرده |
 | `mollie.zip` | 28,001 | `6e7eea294a5996fbcc8477b7df2fd1f69d7d591fdc85c17fa3d65d8d7b29655b` | 1.2.1 (AdnMOL) | 4.4.0 | جدید |
 | `offline.zip` | 1,999,220 | `7a1952b94d199e16508039d43599842e2346560f084c114d4aef76df46194cf0` | 1.0.1 (AdnOF) | 4.3.1 | تغییر کرده |
 | `omise.zip` | 25,564 | `d190c6c2b5769bfcf961789b4ac471b67faa303315e1e74d3ab8339f9a9b7cef` | 1.0.1 (AdnOMS) | 4.4.0 | جدید |

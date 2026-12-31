@@ -27,6 +27,7 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   at once, not after the next answer; a rule about a switch may name it "On" or 1.
 * Fixed: a priced list that a rule opens and closes again holds the owner's choice with its price once more; the page showed
   nothing chosen and 0.00 while the owner's price was charged.
+* Fixed: with two payment forms on one page the total of each counts only its own form; both showed the sum of the two.
 * Changed: "Required" on a Matrix that is added new means an answer in every row; the message names the first row
   without one and the page moves to it. A Matrix already in a form keeps its rule (one answered row is enough), also in
   a copy, an export and an import. The switch is in the field's panel: "Every row needs an answer".

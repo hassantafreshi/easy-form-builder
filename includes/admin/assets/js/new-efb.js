@@ -2079,13 +2079,14 @@ function efb_isolate_sign_efb(txt, cur, loc) {
 }
 function fun_total_pay_efb(form_id) {
   let total = 0;
-  if(valj_efb==undefined || valj_efb==null || valj_efb.length==0){
-    if(Number(form_id)!=Number(form_ID_emsFormBuilder)) valj_efb = get_structure_by_form_id_efb(form_id);
-    return 0;
-  }
-  updateTotal_efb = (i ,form_id) => {
-     if(Number(form_id)!=Number(form_ID_emsFormBuilder)) valj_efb = get_structure_by_form_id_efb(form_id);
-    for (const l of document.querySelectorAll(".totalpayEfb")) {
+  // Two forms on one page: each total is its own form's (rows, currency, box); the builder's preview has only its own list.
+  let form = null;
+  try { if (Number(form_id) > 0 && typeof get_structure_by_form_id_efb === 'function') form = get_structure_by_form_id_efb(form_id); } catch (e) { /* the list below */ }
+  if (!form || !form.length) form = valj_efb;
+  if (!form || !form.length) return 0;
+  const updateTotal_efb = (i ,form_id) => {
+    const valj_efb = form, page = `[id="body_efb_${Number(form_id)}"]`;
+    for (const l of document.querySelectorAll(document.getElementById(`body_efb_${Number(form_id)}`) ? `${page} .totalpayEfb` : ".totalpayEfb")) {
       // QA3-014: the payment summary's formatter (efbPayCoreEfb.format with its locale and the gateway's minor unit).
       const pc = typeof efbPayCoreEfb !== 'undefined' ? efbPayCoreEfb : null, pv = (typeof efb_pay_vars !== 'undefined' && efb_pay_vars) || {}, cur = valj_efb[0].currency, ex = ((pv.gateways || {})[valj_efb[0].getway] || {}).exponents, mi = pc ? pc.fromDecimal(Number(i), cur, ex) : null;
       // QA r12 V4: with no payment core on the page (the older Persia Pay field), the total's digits are the choices'
@@ -2102,6 +2103,7 @@ function fun_total_pay_efb(form_id) {
     }
   }
   for (let r of sendBack_emsFormBuilder_pub) {
+    if (!r || (Number(form_id) > 0 && typeof efb_row_belongs_to_form_efb === 'function' && !efb_row_belongs_to_form_efb(r, form_id))) continue;
     // B7: a price field whose value a logic rule wrote (calculate) has no `price` key; its value is the price.
     if (r.type === 'prcfld' && !r.hasOwnProperty('price') && r.value !== '' && !isNaN(parseFloat(r.value))) { total += Math.abs(parseFloat(r.value)); continue; }
     if (r.hasOwnProperty('price') ) total += Math.abs(parseFloat(r.price));
@@ -2115,9 +2117,9 @@ function fun_total_pay_efb(form_id) {
   clearTimeout(timers[form_id]);
   timers[form_id] = setTimeout(() => { delete timers[form_id]; updateTotal_efb(total,form_id); }, 800);
   if (typeof efb_order_free_ui_efb === 'function') efb_order_free_ui_efb(form_id); // nothing to pay: the form's own Submit
-  if(valj_efb[0].getway=="persiaPay" && typeof fun_total_pay_persiaPay_efn=="function"){ fun_total_pay_persiaPay_efn(total)}
-  else if(valj_efb[0].getway=="persiaPay"){
-  }else if(valj_efb[0].getway=="paypal" && typeof fun_total_pay_paypal_efn=="function"){ fun_total_pay_paypal_efn(total)}
+  if(form[0].getway=="persiaPay" && typeof fun_total_pay_persiaPay_efn=="function"){ fun_total_pay_persiaPay_efn(total)}
+  else if(form[0].getway=="persiaPay"){
+  }else if(form[0].getway=="paypal" && typeof fun_total_pay_paypal_efn=="function"){ fun_total_pay_paypal_efn(total)}
 }
 fun_currency_no_convert_efb = (currency, number) => {
   return new Intl.NumberFormat('us', { style: 'currency', currency: currency }).format(number)
