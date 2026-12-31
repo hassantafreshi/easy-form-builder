@@ -2519,12 +2519,20 @@ let efb_back_timer_efb = 0;
 ['change', 'click', 'keyup'].forEach((n) => document.addEventListener(n, (e) => {
   if (e.target && e.target.closest && e.target.closest('.body_efb')) { clearTimeout(efb_back_timer_efb); efb_back_timer_efb = setTimeout(efb_back_keep_efb, 1000); }
 }, true));
+/** Back from a payment provider (payment-runtime-efb.js, returned()): the payment's uid. That form gets its answers there. */
+function efb_back_pay_efb(u) { const q = new URLSearchParams(u), uid = q.get('efb_ps') ? q.get('efb_pay') : ''; ['efb_pay', 'efb_ps', 'efb_pc'].forEach((k) => q.delete(k)); return [uid || '', q.toString()]; }
 /** What this page held before the visitor left it, or null. */
 function efb_back_rows_efb() {
   try {
-    const kept = JSON.parse(sessionStorage.getItem('efb_back') || 'null');
+    const kept = JSON.parse(sessionStorage.getItem('efb_back') || 'null'), [uid, search] = efb_back_pay_efb(location.search);
     sessionStorage.removeItem('efb_back');
-    return efb_came_back_efb() && kept && kept.p === efb_back_page_efb() && Date.now() - kept.t < EFB_STORED_ANSWERS_MAX_AGE_MS && Array.isArray(kept.rows) ? kept : null;
+    if (!kept || !Array.isArray(kept.rows) || Date.now() - kept.t >= EFB_STORED_ANSWERS_MAX_AGE_MS) return null;
+    if (!uid) return efb_came_back_efb() && kept.p === efb_back_page_efb() ? kept : null;
+    const [path, was] = String(kept.p).split(/\?(.*)/), other = (f) => sessionStorage.getItem('efb_pay_' + Number(f)) !== uid;
+    if (path !== location.pathname || efb_back_pay_efb(was || '')[1] !== search) return null;
+    ['rows', 'hid'].forEach((k) => { kept[k] = kept[k].filter((r) => other(r.form_id)); });
+    kept.up = kept.up.filter(other);
+    return kept;
   } catch (e) { return null; }
 }
 const efb_back_at_load_efb = efb_back_rows_efb();
