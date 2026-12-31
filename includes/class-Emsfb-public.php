@@ -3424,6 +3424,7 @@ public function check_nonce_permission_efb($request) {
 					}
 					$response = [ 'success' => false, 'm' => $_req_msg, 'field_id' => $_req_check['missing_field'] ?? '', 'changed' => $this->lanText['vrfRefresh'] ?? '' ]; // said when the open page has no such field or row
 					if ( isset( $_req_check['missing_row_id'] ) ) $response['row_id'] = $_req_check['missing_row_id'];
+					if ( ! empty( $_req_check['gone'] ) ) $response['gone'] = true;
 					// F09: a field of a repeater row: its own id and the row (row_index from 0), "%1$s in row %2$s is required."
 					$rpt_at_efb = !empty($rpt_virtual_efb) ? \Emsfb\Repeater::locate($response['field_id'], $rpt_virtual_efb) : null;
 					if ($rpt_at_efb) {
@@ -9900,7 +9901,8 @@ public function check_nonce_permission_efb($request) {
 				}
 			}
 			if ($is_required && !isset($submitted_ids[$field['id_']])) {
-				return ['valid' => false, 'missing_field' => $field['id_'], 'missing_name' => $field['name'] ?? $field['id_']];
+				$gone = $type === 'table_matrix' && preg_grep('/^' . preg_quote((string) $field['id_'], '/') . '\|/', array_keys($matrix_rows)); // answered in rows the form no longer has
+				return ['valid' => false, 'missing_field' => $field['id_'], 'missing_name' => $field['name'] ?? $field['id_']] + ($gone ? ['gone' => true] : []);
 			}
 		}
 

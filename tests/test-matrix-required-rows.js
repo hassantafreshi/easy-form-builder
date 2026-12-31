@@ -58,6 +58,8 @@ const bad = (p) => p.evaluate(() => [...document.querySelectorAll('[role="radiog
 
   const u = server([[F({ req_rows: 1 }), [A('mx', 'q1'), A('mx', 'q2', '3', 'R_MATRIX'), A('mx', 'q3')]], [F({}), [A('mx', 'q1', '3', 'R_Matrix')]], [F({}), [A('mx', 'nothere')]], [F({}), [A('mx', 'q1', '3', 'text')]], [F({}), [A('mx', 'q2')]]]);
   check('a row counts only as it is stored: its own type and a row of this Matrix', !u[0].valid && u[0].missing_row === 'Price' && u[0].missing_row_id === 'q2' && !u[1].valid && !u[2].valid && !u[3].valid && u[4].valid, u);
+  const bare = [{ type: 'form' }, mx({ req_rows: 1 })[0]], g = server([[bare, [A('mx', 'q1'), A('mx', 'q2')]], [F({}), [A('mx', 'old')]], [bare, []], [F({}), [A('mx', 'q1', ' ')]], [bare, [A('other', 'q1')]]]);
+  check('answers in rows the form no longer has: the server says so, with rows left or without', g[0].gone === true && !g[0].valid && g[1].gone === true && !g[1].valid && [2, 3, 4].every((i) => !g[i].valid && !g[i].gone), g);
 
   /* the sentence follows the visitor, by keyboard, with the owner's own words, in steps, right to left */
   let x = await open(mx({ req_rows: 1, customRequiredMsg: 'Please rate it' }));
@@ -99,7 +101,8 @@ const bad = (p) => p.evaluate(() => [...document.querySelectorAll('[role="radiog
   const told = (d) => x.p.evaluate((d) => { let m = ''; const f = window.efb_server_field_efb, k = window.efb_back_keep_efb; window.kept = 0; window.efb_back_keep_efb = () => { window.kept++; }; window.efb_server_field_efb = (i, r) => { m = r.m; return true; }; response_fill_form_efb({ success: true, data: d }, 91); window.efb_server_field_efb = f; window.efb_back_keep_efb = k; return [m, window.kept]; }, d);
   const no = { success: false, m: '<b>New</b>: This field is required.', field_id: 'mx', row_id: 'q9', changed: 'This form was updated. <i>Reload</i>.' };
   check('a row that is not on the open page: the form has changed, the answers are kept for the reload', JSON.stringify(await told(no)) === JSON.stringify([no.m + '<br><bdi>This form was updated. &lt;i&gt;Reload&lt;/i&gt;.</bdi>', 1]), await told(no));
-  check('the same for a field; one that is there needs no such word', (await told({ ...no, field_id: 'new', row_id: undefined }))[0].includes('updated') && (await told({ ...no, row_id: 'q2' }))[0] === no.m && (await told({ ...no, row_id: undefined }))[0] === no.m); await end('changed', x);
+  check('the same for a field; one that is there needs no such word', (await told({ ...no, field_id: 'new', row_id: undefined }))[0].includes('updated') && (await told({ ...no, row_id: 'q2' }))[0] === no.m && (await told({ ...no, row_id: undefined }))[0] === no.m);
+  check('all rows of the open page are gone from the form: the same word', JSON.stringify(await told({ ...no, row_id: undefined, gone: true })) === JSON.stringify([no.m + '<br><bdi>This form was updated. &lt;i&gt;Reload&lt;/i&gt;.</bdi>', 1])); await end('changed', x);
   await b.close();
 
   /* 3 */

@@ -2860,7 +2860,7 @@ async function response_fill_form_efb(res ,form_id=0) {
     try { const rptVid = window.EFBRepeater.fieldAt(form_id, res.data.field_id, res.data.row_index); if (rptVid) res.data.field_id = rptVid; } catch (e) {}
   }
   // The owner changed the form while this page was open: what is missing is not on it. The answers come back after the reload.
-  if (res.data && res.data.changed && res.data.field_id && ![String(res.data.field_id).replace(/_r\d+$/, ''), res.data.row_id || ''].every((id) => id === '' || efb_rows_efb(form_id).some((r) => r && r.id_ === id))) { res.data.m += `<br><bdi>${efb_esc_text_efb(res.data.changed)}</bdi>`; efb_back_keep_efb(); }
+  if (res.data && res.data.changed && res.data.field_id && (res.data.gone || ![String(res.data.field_id).replace(/_r\d+$/, ''), res.data.row_id || ''].every((id) => id === '' || efb_rows_efb(form_id).some((r) => r && r.id_ === id)))) { res.data.m += `<br><bdi>${efb_esc_text_efb(res.data.changed)}</bdi>`; efb_back_keep_efb(); }
   if (res.data && res.data.code === 'efb_empty_form' && efb_empty_form_inline_efb(form_id, res.data.m)) return; // QA r6 G3-1
   if (res.data.success == true) {
     efb_hide_submit_ajax_badge_efb(form_id);
