@@ -79,6 +79,11 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   await x.p.evaluate(async () => { const r = efb_draft_rows_efb(81); document.getElementById('tp_').value = ''; remove_sendback_rows_by_field_id_efb('tp', 81); await efb_apply_saved_rows_efb(81, r); });
   check('and comes back from it', await box(x.p, 'tp') === '12' && await val(x.p, 'tp') === '12', await rows(x.p)); await end('price', x);
 
+  x = await open([text]); // the places of a map go to the map's own script, last (the map may still be loading); without it the field is named
+  const place = { id_: 'mp', type: 'maps', name: 'Place', form_id: 81, value: [{ lat: 1, lng: 2, address: '' }] };
+  const maps = await x.p.evaluate(async (r) => { const nm = { id_: 'nm', id_ob: 'nm_', type: 'text', name: 'Name', value: 'Mary', form_id: 81 }, out = []; window.efbMapsRestore = async (m, f) => { out.push([m.value[0].lat, f, document.getElementById('nm_').value]); return out.length < 2; }; for (let i = 0; i < 3; i++) { if (i === 2) delete window.efbMapsRestore; out.push(await efb_apply_saved_rows_efb(81, [r, nm])); } return JSON.stringify(out); }, place);
+  check('a map gets its places back, one that cannot is named', maps === '[[1,81,"Mary"],[],[1,81,"Mary"],["mp"],["mp"]]', maps); await end('map', x);
+
   x = await open([text, { id_: 'pw', type: 'password', name: 'Secret word' }]);
   await x.p.fill('#nm_', 'Mary'); await x.p.fill('#pw_', 'Visitor-pass-1'); await x.p.keyboard.press('Tab'); await wait(x.p, 300);
   await back(x.p); const kept = await x.p.evaluate(() => JSON.stringify([Object.values(sessionStorage), Object.values(localStorage)]) + document.documentElement.innerHTML);

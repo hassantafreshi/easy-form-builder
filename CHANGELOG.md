@@ -35,6 +35,8 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   Test: `tests/test-page-back-exact.js`.
 * Fixed: Undo in a drawing board that was put back (the browser's Back, a reload, a saved link) takes only the new lines away.
   It emptied the whole picture and with it the answer. Test: `tests/test-drawing-board-restored.js`.
+* Changed: the places a visitor marked on a map are there again after the browser's Back, a reload and "Save and continue
+  later"; before, the map was named as one to fill in again. Tests: `tests/test-drafts-types-wp.php`, `tests/test-page-back-exact.js`.
 * Fixed: a mobile box keeps the cursor and every digit typed while its country list is still loading.
 * Fixed: a switch without words of its own (a form written by an assistant or brought in by an import) is stored as On or Off,
   as the page shows it, not empty. Sending any kind of form, also a free order, leaves no PHP notice in the log.

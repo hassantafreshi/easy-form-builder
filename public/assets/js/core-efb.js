@@ -2591,7 +2591,7 @@ async function efb_restore_sign_efb(row, fid) {
 }
 async function efb_apply_saved_rows_efb(fid, rows) {
   fid = Number(fid);
-  const skipped = [], phones = [];
+  const skipped = [], phones = [], maps = [];
   // F09: repeater rows first get their rows, then each saved answer names the copy of its row.
   if (window.EFBRepeater && typeof window.EFBRepeater.restore === 'function') { try { rows = window.EFBRepeater.restore(fid, rows); } catch (e) {} }
   for (const row of (Array.isArray(rows) ? rows : [])) {
@@ -2604,6 +2604,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       }
       if (['switch', 'pointr5', 'pointr10', 'r_matrix'].includes(row.type)) { if (!(await efb_restore_drawn_efb(row, fid))) skipped.push(row.id_); continue; }
       if (row.type === 'esign') { if (!(await efb_restore_sign_efb(row, fid))) skipped.push(row.id_); continue; }
+      if (row.type === 'maps' && window.efbMapsRestore) { maps.push(row); continue; }
       if (row.value === '@file@' && efb_file_entry_state_efb(row.id_, fid)) continue; // it is on its way again
       if (!row.id_ob) { if (['calc', 'ttlprc', 'repeater', 'hiddenField'].indexOf(String(row.type || '')) === -1) skipped.push(row.id_); continue; }
       // Yes / No through its own button, so the visitor sees what is chosen.
@@ -2680,6 +2681,7 @@ async function efb_apply_saved_rows_efb(fid, rows) {
       if (qb && !qb.disabled) { qb.value = row.qty; try { await handle_change_event_efb_v4(qb, fid); } catch (e) {} }
   }
   for (const [row, el] of phones) if (!(await efb_restore_phone_efb(row, el, fid))) skipped.push(row.id_);
+  for (const row of maps) if (!(await window.efbMapsRestore(row, fid))) skipped.push(row.id_); // last: a map may still be loading
   return skipped;
 }
 /* A saved number back in a phone field with the country list: the country shows, and the one reader of the box stores the answer

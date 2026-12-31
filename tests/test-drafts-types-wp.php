@@ -20,5 +20,9 @@ foreach (array('text', 'email', 'number', 'textarea', 'mobile', 'date', 'pdate',
 	$check(count($r) === 1 && $r[0]['type'] === $type && strpos($r[0]['value'], 'One') === 0 && strpos($r[0]['value'], '<') === false && !isset($r[0]['evil'], $r[0]['url']) && ($type === 'payRadio' || !isset($r[0]['price'])), "$type is kept, clean", $r);
 }
 foreach (array('password', 'file', 'dadfile', 'audio_recorder', 'video_recorder', 'screen_recorder', 'esign', 'payment', 'no_such_type') as $type) $check($keep($type) === array(), "$type is not kept", $keep($type));
+$map = function ($v) { return \Emsfb\Drafts::clean_rows(array(array('id_' => 'f', 'name' => 'F', 'type' => 'maps', 'value' => $v)), array(array('type' => 'form'), array('id_' => 'f', 'type' => 'maps'))); };
+$m = $map(array(array('lat' => 51.5, 'lng' => '-0.12', 'address' => 'Big <img src=x onerror=1>Ben', 'evil' => 'x'), array('lat' => '1"><b>', 'lng' => 2), 'text'));
+$check(count($m) === 1 && $m[0]['value'] === array(array('lat' => 51.5, 'lng' => -0.12, 'address' => 'Big Ben')), 'maps: its places are kept, cleaned; what is no place is not', $m);
+$check($map(array()) === array() && $map('x') === array() && $map(array(array('lat' => array(), 'lng' => 1))) === array(), 'maps: no place, no row');
 echo "\nRESULTS: $passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

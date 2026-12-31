@@ -229,11 +229,19 @@ class Drafts {
 				foreach (array('id_', 'name', 'id_ob', 'amount', 'type', 'value', 'form_id', 'qty') as $k) if (isset($r[$k])) $keep[$k] = $r[$k];
 				$r = $keep;
 			}
+			$points = null; // the places of a map, in the shape a submit stores
+			if ($type === 'maps') {
+				foreach (array_slice(is_array($r['value'] ?? null) ? $r['value'] : array(), 0, 100) as $p) {
+					if (is_array($p) && is_numeric($p['lat'] ?? null) && is_numeric($p['lng'] ?? null)) $points[] = array('lat' => (float) $p['lat'], 'lng' => (float) $p['lng'], 'address' => is_scalar($p['address'] ?? null) ? \efb_text_field((string) $p['address']) : '');
+				}
+				if (!$points) continue;
+			}
 			foreach ($r as $k => $v) {
 				if (is_array($v)) { $r[$k] = array_map(function ($x) { return is_scalar($x) ? \efb_text_field((string) $x) : ''; }, $v); }
 				elseif (is_scalar($v)) $r[$k] = \efb_text_field((string) $v);
 				else unset($r[$k]);
 			}
+			if ($points) $r['value'] = $points;
 			if ($rpt) $r = array_merge($r, $rpt);
 			$out[] = $r;
 		}
@@ -759,7 +767,7 @@ class Drafts {
 				foreach ($d['rows'] as $r) {
 					if (!is_array($r)) continue;
 					$name = isset($r['name']) && $r['name'] !== '' ? str_replace('@efb@dq#', '"', (string) $r['name']) : (isset($r['id_']) ? (string) $r['id_'] : '');
-					$val = isset($r['value']) ? (is_array($r['value']) ? implode(', ', array_map('strval', $r['value'])) : str_replace(array('@efb@dq#', '@n#', '@efb!'), array('"', "\n", ', '), (string) $r['value'])) : '';
+					$val = isset($r['value']) ? (is_array($r['value']) ? implode(', ', array_map(static function ($v) { return is_array($v) ? implode(' ', array_map('strval', array_filter($v, 'is_scalar'))) : (string) $v; }, $r['value'])) : str_replace(array('@efb@dq#', '@n#', '@efb!'), array('"', "\n", ', '), (string) $r['value'])) : '';
 					$data[] = array('name' => $name, 'value' => $val);
 				}
 				$items[] = array('group_id' => 'efb-drafts', 'group_label' => __('Form answers saved before sending', 'easy-form-builder'), 'item_id' => 'efb-draft-' . (int) $d['id'], 'data' => $data);
