@@ -72,6 +72,14 @@ else {
 	t("$cat decodes to the same data, in the same order, as before its reformat", is_array($a) && $a !== array() && serialize($a) === serialize($b));
 }
 
+// The same for the name and address formats, the calendar names and the builder's field templates (only the white space went).
+foreach (array('includes/data/name-address-efb.json', 'public/assets/json/calendar-names.json', 'includes/data/field-templates-efb.json') as $f) {
+	$old = efb_git_blob($root, 'd100b348', $f);
+	if ($old === null) { echo "[SKIP] $f: no git history for d100b348 here\n"; $skip++; continue; }
+	$now = efb_git_blob($root, (string) trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' log --diff-filter=M --format=%H --reverse d100b348..HEAD -- ' . escapeshellarg($f) . ' 2>/dev/null | head -1')), $f) ?? file_get_contents("$root/$f");
+	t("$f decodes to the same data, in the same order, as before its reformat", json_decode($old) !== null && json_encode(json_decode($old)) === json_encode(json_decode((string) $now)));
+}
+
 if ($pass + $fail === 0 && $skip) echo "[SKIP] no original in git history here\n";
 echo "\nRESULTS: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

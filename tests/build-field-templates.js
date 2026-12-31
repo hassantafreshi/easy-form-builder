@@ -64,7 +64,7 @@ async function generate() {
 }
 
 /** The file's text: one line for each field, as it ships with core. */
-const text = (data) => JSON.stringify(data, null, 1).replace(/\n {3,}|\n {2}(?=[\]}])/g, '') + '\n';
+const text = (data) => JSON.stringify(data, null, 1).replace(/\n {3,}|\n {2}(?=[\]}])/g, '').replace(/(?<!\\)": /g, '":') + '\n';
 
 if (require.main === module) {
   (async () => {
