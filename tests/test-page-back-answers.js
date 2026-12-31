@@ -49,7 +49,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     check(`${kind}: after Back every answer is known again, no other, no password`, same(after.filter((x) => !/^pw=/.test(x)), before) && !after.includes('pw=Secret-pass-1'), { before, after });
     const seen = await page.evaluate(() => ({ nm: document.getElementById('nm_').value, ta: document.getElementById('ta_').value, cb: [document.getElementById('cb1').checked, document.getElementById('cb2').checked], rd: document.getElementById('rd2').checked, se: document.getElementById('se_options').value, yn: document.getElementById('yn_b_2').classList.contains('btn-set'), ra: document.getElementById('ra-star4').checked }));
     check(`${kind}: and shown`, same(seen, { nm: 'Mary', ta: 'one\ntwo', cb: [false, true], rd: true, se: 'Rome', yn: true, ra: true }), seen);
-    check(`${kind}: the kept copy never holds the password and is used once`, await page.evaluate(() => sessionStorage.getItem('efb_back') === null && !JSON.stringify(Object.assign({}, sessionStorage, localStorage)).includes('Secret-pass-1')));
+    check(`${kind}: the password is in no copy`, await page.evaluate(() => !JSON.stringify(Object.assign({}, sessionStorage, localStorage)).includes('Secret-pass-1')));
     if (kind === 'form') {
       await page.click('#btn_send_efb, #next_efb');
       await page.waitForTimeout(1500);

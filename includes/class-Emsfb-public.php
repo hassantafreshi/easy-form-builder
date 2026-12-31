@@ -9868,7 +9868,8 @@ public function check_nonce_permission_efb($request) {
 	public function draft_clean_row_efb($item, $field_type) {
 		if (!is_array($item)) return false;
 		$row = $this->normalize_submitted_row_efb($item, $field_type);
-		$row = $this->filter_attributes_by_type_efb($row, $field_type);
+		// A priced choice is a tick like any other (its price is the form's own); a submit checks it as its option.
+		$row = $this->filter_attributes_by_type_efb($row, $field_type === 'payCheckbox' ? 'checkbox' : $field_type);
 		return is_array($row) ? $row : false;
 	}
 

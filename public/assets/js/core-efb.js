@@ -2385,10 +2385,8 @@ function efb_came_back_efb() {
   return !!nav && /^(back_forward|reload)$/.test(nav.type); // a reload keeps the answers too ("refresh the page and try again")
 }
 function efb_back_page_efb() { return location.pathname + location.search; }
-window.addEventListener('pagehide', function () {
+function efb_back_keep_efb() {
   try {
-    const on = document.activeElement;
-    if (on && on.classList.contains('emsFormBuilder_v')) on.blur(); // what he was still typing is read too
     sessionStorage.removeItem('efb_back');
     if (window.EFB_NO_LOCAL_SAVE || !Array.isArray(sendBack_emsFormBuilder_pub)) return;
     const rows = sendBack_emsFormBuilder_pub.filter((r) => r && r.id_ && !efb_back_sent_efb.includes(Number(r.form_id)));
@@ -2401,7 +2399,17 @@ window.addEventListener('pagehide', function () {
       sessionStorage.setItem('efb_back', JSON.stringify(x));
     }
   } catch (e) { /* no storage: the browser's own refill stays */ }
+}
+window.addEventListener('pagehide', function () {
+  const on = document.activeElement;
+  if (on && on.classList.contains('emsFormBuilder_v')) on.blur(); // what he was still typing is read too
+  efb_back_keep_efb();
 });
+// A closed browser or a phone short of memory says nothing to the page: kept a second after each answer as well.
+let efb_back_timer_efb = 0;
+['change', 'click', 'keyup'].forEach((n) => document.addEventListener(n, (e) => {
+  if (e.target && e.target.closest && e.target.closest('.body_efb')) { clearTimeout(efb_back_timer_efb); efb_back_timer_efb = setTimeout(efb_back_keep_efb, 1000); }
+}, true));
 /** What this page held before the visitor left it, or null. */
 function efb_back_rows_efb() {
   try {
@@ -2428,6 +2436,7 @@ async function efb_undo_defaults_efb(fid, rows) {
 /** After Back: every box, tick and mark that shows something the form does not know is read. */
 async function efb_read_shown_efb() {
   if (typeof sendBack_emsFormBuilder_pub === 'undefined' || typeof valj_efb === 'undefined') return;
+  for (const f of Object.keys(efb_seen_forms_efb)) await efb_files_shown_efb(Number(f), []);
   for (const el of Array.from(document.querySelectorAll('.emsFormBuilder_v'))) {
     const form_id = el.dataset.formid || 0;
     if (el.type === 'password' || !efb_box_filled_efb(el) || efb_box_known_efb(el, form_id)) continue;
@@ -2728,6 +2737,7 @@ async function response_fill_form_efb(res ,form_id=0) {
        Other forms on the same page keep their data untouched. */
     clear_sendback_rows_by_form_id_efb(form_id);
     efb_back_sent_efb.push(form_id);
+    efb_back_keep_efb();
     efb_unsaved_clean_efb(form_id); // F16-G
   } else if (res.data && res.data.code === 'efb_file_not_owned' && !efb_file_retried_efb[form_id + res.data.field_id] && !Number((efb_rows_efb(form_id)[0] || {}).captcha) && efb_files_again_efb(form_id, res.data.field_id)) {
     // The file is at hand: it goes up once more and the form is sent again by itself; a CAPTCHA's answer is spent, so there he presses Send.
@@ -6868,7 +6878,7 @@ async function efb_draft_resume_efb() {
     if (st !== 200 || !res || !res.success) { efb_draft_banner_efb(fid, efb_f11_text_efb('draftInvalid', 'This link has expired or is not valid.'), 'error', false); continue; }
     try { sessionStorage.setItem('efb_draft_' + fid, token); } catch (e) {}
     if (res.tl_token && window.EFBAccess && typeof window.EFBAccess.setToken === 'function') window.EFBAccess.setToken(fid, res.tl_token, true); // S25: the draft's start
-    const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }));
+    const rows = (res.rows || []).map((r) => Object.assign({}, r, { form_id: fid }, r.type === 'table_matrix' ? { type: 'r_matrix' } : {})); // the page's own name of a rating table's row
     await efb_undo_defaults_efb(fid, rows.concat((efb_rows_efb(fid) || []).filter((f) => f && (EFB_DRAFT_NOT_SAVED.includes(f.type) || f.type === 'prcfld'))));
     const skipped = await efb_apply_saved_rows_efb(fid, rows);
     // To the saved step: Next as the visitor would press it (every step is checked).
@@ -6882,7 +6892,9 @@ async function efb_draft_resume_efb() {
       await new Promise((ok) => setTimeout(ok, 350));
       if (efb_f11_step_efb(fid) === before) break;
     }
-    const names = efb_skipped_names_efb(skipped, rows); // S21: name what did not come back
+    // S21: name what did not come back, and a signature, which is never kept (the sentence itself names files and passwords).
+    const pads = (efb_rows_efb(fid) || []).filter((f) => f && f.type === 'esign' && !efb_field_off_efb(fid, f.id_));
+    const names = efb_skipped_names_efb(skipped.concat(pads.map((f) => f.id_)), rows.concat(pads));
     efb_draft_banner_efb(fid, names ? efb_f11_text_efb('draftRestoredSome', 'Most of your saved answers were restored. Please fill in again: %s. Also enter files and passwords again.').replace('%s', names)
       : efb_f11_text_efb('draftRestored', 'Your saved answers were restored. Enter files and passwords again.'), 'info', true);
     return true;

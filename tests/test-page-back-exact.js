@@ -30,7 +30,7 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   const open = async (fields, o = {}) => {
     const sent = [], ups = [], refuse = (o.refuse || []).slice();
     const x = await L.open(b, { 81: { row0: Object.assign({ val_timing: 'blur' }, o.row0), fields } }, {
-      scripts: S, lang: 'en_GB', query: o.query, text: { fileUploaded: 'Uploaded', cpntl: 'Too long', cpnts: 'Too short', cpnnc: 'Not a number' }, before: '<script>pro_efb = true;</script>', ajax: { images: { utilsJs: 'http://site.test/r/includes/admin/assets/js/utils-efb.js' } },
+      scripts: S, lang: 'en_GB', query: o.query, text: { fileUploaded: 'Uploaded', cpntl: 'Too long', cpnts: 'Too short', cpnnc: 'Not a number' }, before: '<script>pro_efb = true;' + (o.init || '') + '</script>', ajax: { images: { utilsJs: 'http://site.test/r/includes/admin/assets/js/utils-efb.js' } },
       submit: (d) => { sent.push(d); return refuse.length ? { success: true, data: refuse.shift() } : { success: true, data: { success: true, m: 'ok', track: 'T1' } }; },
       route: (rt, u) => {
         if (u.pathname === '/other') { rt.fulfill({ status: 200, contentType: 'text/html', body: '<p>other page</p>' }); return true; }
@@ -84,6 +84,14 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
   await back(x.p); const kept = await x.p.evaluate(() => JSON.stringify([Object.values(sessionStorage), Object.values(localStorage)]) + document.documentElement.innerHTML);
   check('a password is never kept, and the form says that it is missing', await box(x.p, 'nm') === 'Mary' && await box(x.p, 'pw') === '' && !/Visitor-pass-1/.test(kept) && /Secret word/.test(await x.p.evaluate(() => (document.querySelector('.efb-draft-banner') || {}).innerText || '')), await rows(x.p)); await end('password', x);
 
+  // The browser or the phone closes the tab without a word to the page (no pagehide), and opens it again.
+  x = await open([{ id_: 'nm', type: 'text', name: 'Name', value: 'Spring' }, mobile, { id_: 'fi', type: 'file', name: 'Photo', file: 'image', value: 'image' }], { init: "window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true);" });
+  await x.p.fill('#nm_', ''); await country(x.p, 'fr'); await x.p.click('#mo_'); await x.p.keyboard.type('0612345678'); await x.p.keyboard.press('Tab'); await x.p.setInputFiles('#fi_', photo('a.png')); await wait(x.p, 1600);
+  const held = await rows(x.p); await back(x.p);
+  check('a tab that was closed without a word: the same answers', await rows(x.p) === held && await box(x.p, 'nm') === '' && x.ups.length === 2, [held, await rows(x.p), x.ups.length]);
+  await x.p.evaluate(() => { window.EFB_NO_LOCAL_SAVE = true; sessionStorage.clear(); }); await back(x.p);
+  check('nothing was kept, the browser still names the file: it goes up again', await val(x.p, 'fi') === '@file@' && x.ups.length === 3, [await rows(x.p), x.ups.length]); await end('closed tab', x);
+
   // A saved link that cannot be read just now is not "expired": its reason, and the link stays in the address for a reload.
   const link = 'a'.repeat(64);
   for (const [how, say, stays] of [[429, /Too many/, true], [503, /connection/, true], ['cut', /connection/, true], [404, /expired/, false]]) {
@@ -91,6 +99,9 @@ const ink = (p) => p.evaluate(() => { const c = document.getElementById('sg_'); 
     const seen = await x.p.evaluate(() => [(document.querySelector('.efb-draft-banner') || {}).innerText || '', location.search]);
     check(`a saved link, answer ${how}: the reason${stays ? ', the link is kept' : ''}`, say.test(seen[0]) && (seen[1] !== '') === stays, seen); await x.ctx.close();
   }
+
+  x = await open([text, { id_: 'sg', type: 'esign', name: 'Sign here' }], { row0: { draft_on: '1' }, query: '?efb_resume=' + link, load: (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, step: 1, rows: [{ id_: 'nm', id_ob: 'nm_', type: 'text', name: 'Name', value: 'Mary', form_id: '81' }] }) }) });
+  check('a saved link: a signature is not kept and is named', await val(x.p, 'nm') === 'Mary' && /Sign here/.test(await x.p.evaluate(() => (document.querySelector('.efb-draft-banner') || {}).innerText || ''))); await end('saved link', x);
 
   /* 3 */
   x = await open([{ id_: 'nm', type: 'text', name: 'Name', value: 'Spring' }, mobile, { id_: 'rd', type: 'radio', name: 'Size' }, { id_: 'rd1', type: 'option', parent: 'rd', value: 'Small' }]);

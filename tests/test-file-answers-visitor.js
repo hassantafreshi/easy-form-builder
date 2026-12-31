@@ -10,7 +10,7 @@
  *    not be uploaded brings the visitor back to it, a newer take is the one that is sent;
  *  4 a stroke of a signature that ends outside its box is part of it;
  *  5 the server does not take the sent file any more (signed in or out in another tab, or not verified): the page sends it
- *    once more by itself; when it is not at hand the field asks for it. A site closed to guests says so, not "the connection".
+ *    once more by itself (not verified: and the form with it); when it is not at hand the field asks for it. A site closed to guests says so, not "the connection".
  *
  * Run: node tests/test-file-answers-visitor.js
  */
@@ -152,9 +152,9 @@ const field = (type, more) => Object.assign({ id_: 'up', type, name: 'Photo', fi
   for (const [tag, row, files] of [['a required file', field('file', { required: '1' }), ['a.png']], ['a drop zone', field('dadfile'), ['a.png']]]) for (const [why, no] of [['signed in elsewhere', changed], ['not verified', unknown]]) {
     x = await start(row, ['ok']); const n0 = n;
     await x.pick(files.map((q) => f(q, 'image/png'))); await wait(x.p, 400); refuse = [no]; await x.send(); await wait(x.p, 800);
-    check(`${tag}, ${why}: sent again by the page`, x.ups.length === files.length * 2 && x.sent.length === 0, [x.ups, await x.see()]);
-    await onward(); await x.send();
-    check('…and the next Send has the new copy, not the old one', x.sent.length === 1 && has(x.sent[0], n) && !has(x.sent[0], n0 + 1) && files.every((q) => x.sent[0].includes(q)), [x.sent, await x.see()]); await x.ctx.close();
+    check(`${tag}, ${why}: sent again by the page`, x.ups.length === files.length * 2 && x.sent.length === (no === unknown ? 1 : 0), [x.ups, x.sent.length, await x.see()]);
+    if (no === changed) { await onward(); await x.send(); } // not verified: the form goes with it, by itself
+    check('…and what is stored has the new copy, not the old one', x.sent.length === 1 && has(x.sent[0], n) && !has(x.sent[0], n0 + 1) && files.every((q) => x.sent[0].includes(q)), [x.sent, await x.see()]); await x.ctx.close();
   }
   x = await start(field('file'), ['ok']); await x.pick(f('a.png', 'image/png'));
   await x.p.evaluate(() => { delete efb_file_ok_efb['41|up']; }); refuse = [changed]; await x.send(); await onward(); // as after a reload: the answer is there, the file is not

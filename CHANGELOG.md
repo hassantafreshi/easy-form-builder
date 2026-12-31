@@ -41,6 +41,10 @@ larger than the file (16 MB is enough; PHP's own defaults are 2 MB and 8 MB).
   form is not available. The windows of the builder ("An auto-saved version exists", delete, duplicate) stand in the middle.
 * Fixed: a saved link that cannot be read at the moment (a cut line, too many requests from one address) was called expired. The
   form now says why, and reloading the page tries the link again. After Back or a reload a password to type again is named.
+* Fixed: "Save and continue later" keeps the ticks of a priced checkbox and the answers of a rating table (both were lost, the
+  ticks without a word), and names a signature to draw again. A tab the browser or the phone closed and opened again has its
+  answers, also a file its box still names.
+  Tests: `tests/test-drafts-types-wp.php`, `tests/test-page-back-exact.js`.
 * Fixed: every file type a field lists is taken (`.webp`, `.m4a`, `.aac`, `.avi`, `.mkv`, `.rar`, `.7z`, `.tar`, `.tgz`, `.gz`,
   `.rtf`, `.csv`, `.bmp`, `.dotx`, `.pptm`): the browser goes by the extension, the server by the content as before.
 * Fixed: Send with a finished recording in a required recorder works; one that still runs or is paused ends and is sent; a
