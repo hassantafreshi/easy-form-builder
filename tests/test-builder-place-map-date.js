@@ -76,6 +76,11 @@ const c = makeChecker();
   await type(ids.cityList, 'countriesListEl', 'EG');
   const city = await row(ids.cityList), eg = await names(ids.cityList);
   c.check('a city list: the first state with cities, never empty', eg.length > 0 && eg.every((x) => x) && !!city.statePov && city.country.toLowerCase() === 'eg', { city, eg });
+  for (const t of ['stateProvince', 'cityList']) { // corrected in the still open panel, right after the new list came
+    await type(ids[t], 'countriesListEl', t === 'cityList' ? 'EG' : 'IR');
+    await page.evaluate(async () => { const b = document.querySelector('#optionListefb #EditOption'); b.value = 'Corrected'; b.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((d) => setTimeout(d, 220)); });
+    c.check(`${t}: a name corrected right after another country is stored`, (await names(ids[t]))[0] === 'Corrected', (await names(ids[t])).slice(0, 2));
+  }
 
   // map
   const mark = async (v) => { const x = await type(ids.maps, 'marksEl', v); return [String((await row(ids.maps)).mark), x.box, !!x.note].join(); };

@@ -4710,7 +4710,7 @@ function efb_place_draw_efb(el, row) {
   const list = document.getElementById('optionListefb');
   if (!list || !el.isConnected) return; // another panel by now
   list.innerHTML = kids.length ? efb_add_opt_setting(kids, el, false, '', '') : '';
-  update_event_elmants_settings('.elEdit.newElOp');
+  update_event_elmants_settings('#optionListefb .elEdit'); // every box of the new list: the default, the name, the id
 }
 /* The states of a country in the "state" box of a city list. */
 function efb_place_states_efb(list, stylish, chosen) {
